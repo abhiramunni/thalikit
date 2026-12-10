@@ -474,3 +474,68 @@ var GUIDES=[
 {n:'01',t:'Protein on a veg thali',p:'Dal, curd, egg and paneer are the quiet workhorses. A cup of dal (9 g) plus a cup of curd (7 g) at lunch already covers a quarter of a 60 g day — you rarely need a supplement to get there.'},
 {n:'02',t:'The plate method',p:'Half the plate vegetables and salad, a quarter rice or roti, a quarter dal, egg, fish or paneer. If your plate looks like that most days, the calories mostly take care of themselves.'},
 {n:'03',t:'Sugar hides in chai and juice',p:'Two teaspoons of sugar add about 32 kcal to every cup of chai — four cups a day is 128 kcal before you have eaten anything. A glass of juice is about the same as a small meal, without the fibre of the fruit.'},
+{n:'04',t:'Eating out without blowing the day',p:'A chicken biryani plate is around 550 kcal; adding a second helping of raita instead of extra ghee keeps it there. Skip the sweet at the end and you have saved roughly a whole snack.'},
+{n:'05',t:'Late-night eating',p:'If dinner runs past 10 pm, keep it light — curd rice, rasam rice or an egg. Heavy, oily food late at night is the one habit that shows up on the scale fastest.'},
+{n:'06',t:'Festival food without the guilt',p:'One payasam or two jamuns at a festival is about 200–300 kcal — a normal day absorbs it easily. Enjoy it, log it honestly, and carry on. Guilt is not a nutrient.'}
+];
+var KEY='thalikit-v1';
+
+/* ---------- state ---------- */
+function seedState(){
+  var t={breakfast:[{fid:'idli',qty:1,sample:true},{fid:'sambar',qty:1,sample:true},{fid:'filter-coffee',qty:1,sample:true}],
+         lunch:[{fid:'rice',qty:1,sample:true},{fid:'sambar',qty:1,sample:true},{fid:'poriyal',qty:1,sample:true},{fid:'curd',qty:1,sample:true}],
+         snacks:[{fid:'banana',qty:1,sample:true},{fid:'chai',qty:1,sample:true}],
+         dinner:[]};
+  var hist=[{date:isoOffset(-6),kcal:1875,sample:true},{date:isoOffset(-5),kcal:2140,sample:true},{date:isoOffset(-4),kcal:1980,sample:true},{date:isoOffset(-3),kcal:2210,sample:true},{date:isoOffset(-2),kcal:1790,sample:true},{date:isoOffset(-1),kcal:2055,sample:true}];
+  var wts=[{date:isoOffset(-6),kg:68.4,sample:true},{date:isoOffset(-4),kg:68.2,sample:true},{date:isoOffset(-2),kg:68.0,sample:true},{date:isoOffset(0),kg:67.9,sample:true}];
+  return {seen:false,target:2000,proteinTarget:60,weight:67.9,samples:true,today:t,history:hist,weights:wts,custom:[],coachDone:false};
+}
+function load(){
+  var raw=store.get(KEY);
+  if(!raw){var s=seedState();save(s);return s;}
+  try{var s=JSON.parse(raw);if(!s.today||!s.history)return seedState();return s;}catch(e){return seedState();}
+}
+function save(s){store.set(KEY,JSON.stringify(s));}
+var state=load();
+var libCat='All', libQuery='', targetMeal='lunch';
+function foodById(id){
+  for(var i=0;i<FOODS.length;i++)if(FOODS[i].id===id)return FOODS[i];
+  for(var j=0;j<state.custom.length;j++)if(state.custom[j].id===id)return state.custom[j];
+  return null;
+}
+function allFoods(){return FOODS.concat(state.custom);}
+function dayTotals(){
+  var t={kcal:0,p:0,c:0,f:0,items:0};
+  MEALS.forEach(function(m){
+    state.today[m.id].forEach(function(it){
+      var fd=foodById(it.fid);if(!fd)return;
+      t.kcal+=fd.kcal*it.qty;t.p+=fd.p*it.qty;t.c+=fd.c*it.qty;t.f+=fd.f*it.qty;t.items+=it.qty;
+    });
+  });
+  return t;
+}
+function streak(){
+  var n=0, d=new Date();
+  function hasDay(iso){
+    if(iso===todayISO())return dayTotals().items>0;
+    for(var i=0;i<state.history.length;i++)if(state.history[i].date===iso)return true;
+    return false;
+  }
+  while(true){
+    var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    if(hasDay(iso)){n++;d.setDate(d.getDate()-1);}else break;
+    if(n>370)break;
+  }
+  return n;
+}
+
+/* ---------- render ---------- */
+var CIRC=527.8;
+function renderPlate(){
+  var t=dayTotals(), tgt=state.target||2000;
+  var frac=Math.min(1,t.kcal/tgt), pct=Math.round(frac*100);
+  var arc=$('ringArc');
+  arc.setAttribute('stroke-dashoffset',String(CIRC*(1-frac)));
+  arc.setAttribute('stroke',t.kcal>tgt?'#c05b2e':'#b07a3a');
+  $('ringPct').textContent=pct+'%';
+  $('ringLabel').textContent=fmt(t.kcal)+' of '+fmt(tgt)+' kcal logged';
