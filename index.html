@@ -688,3 +688,67 @@ function copySummary(){
 function removeSamples(){
   var kept=0;
   MEALS.forEach(function(m){state.today[m.id]=state.today[m.id].filter(function(it){if(it.sample)return false;kept++;return true;});});
+  state.history=state.history.filter(function(h){return !h.sample;});
+  state.weights=state.weights.filter(function(w){return !w.sample;});
+  state.samples=false;save(state);renderAll();
+  toast('Sample data removed — your own entries are untouched.');
+}
+var eraseArm=false;
+function eraseAll(){
+  if(!eraseArm){eraseArm=true;$('eraseAll').textContent='Tap again to confirm erase';setTimeout(function(){eraseArm=false;$('eraseAll').textContent='Erase everything';},4000);return;}
+  eraseArm=false;
+  var fresh=seedState();fresh.seen=true;fresh.coachDone=true;fresh.samples=false;
+  fresh.today={breakfast:[],lunch:[],snacks:[],dinner:[]};fresh.history=[];fresh.weights=[];
+  state=fresh;save(state);
+  $('setTarget').value=state.target;$('setProtein').value=state.proteinTarget;$('setWeight').value=state.weight;
+  renderAll();toast('Everything erased. A fresh plate, starting today.');
+}
+
+/* ---------- intro + coach ---------- */
+function hideIntro(){$('intro').classList.add('done');if(!state.coachDone)showCoach(0);}
+var introTimer=null;
+function startIntro(){
+  var quick=state.seen, dur=quick?1000:4000, t0=Date.now();
+  var bar=$('introBar');
+  function tick(){var p=Math.min(1,(Date.now()-t0)/dur);bar.style.width=(p*100)+'%';if(p<1)introTimer=setTimeout(tick,100);else finish();}
+  function finish(){clearTimeout(introTimer);state.seen=true;save(state);hideIntro();}
+  $('introSkip').onclick=finish;
+  $('intro').addEventListener('click',function(e){if(e.target===$('intro'))finish();});
+  tick();
+}
+var COACH=[
+{t:'Log a meal in 5 seconds',x:'Tap any food in the library, pick Breakfast, Lunch, Snacks or Dinner — it lands on today\'s plate and the ring fills up straight away.'},
+{t:'The ring is the whole story',x:'One glance tells you how much of the day\'s target is eaten, how much is left, and whether protein is keeping up.'},
+{t:'The week matters more than the day',x:'One day over target is normal. The 7-day chart and the logging streak are what actually move the scale.'}
+];
+var coachIdx=0;
+function showCoach(i){
+  coachIdx=i;
+  $('coachStep').textContent='Step '+(i+1)+' of 3';
+  $('coachTitle').textContent=COACH[i].t;
+  $('coachText').textContent=COACH[i].x;
+  $('coachNext').textContent=i===2?'Done':'Next';
+  $('coach').classList.add('show');
+}
+function endCoach(){$('coach').classList.remove('show');state.coachDone=true;save(state);}
+$('coachNext').onclick=function(){if(coachIdx===2)endCoach();else showCoach(coachIdx+1);};
+$('coachSkip').onclick=endCoach;
+$('tourBtn').onclick=function(){showCoach(0);};
+
+/* ---------- events ---------- */
+$('meals').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('meal-add')){targetMeal=b.getAttribute('data-meal');renderLibrary();safeScroll($('librarySec'));return;}
+  var act=b.getAttribute('data-act'), meal=b.getAttribute('data-meal'), idx=parseInt(b.getAttribute('data-idx'),10);
+  if(!act)return;
+  var list=state.today[meal];if(!list||!list[idx])return;
+  if(act==='inc')list[idx].qty++;
+  else if(act==='dec'){list[idx].qty--;if(list[idx].qty<=0)list.splice(idx,1);}
+  else if(act==='del')list.splice(idx,1);
+  save(state);renderAll();
+});
+$('foodGrid').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.getAttribute('data-del-custom')){
+    var id=b.getAttribute('data-del-custom');
+    state.custom=state.custom.filter(function(f){return f.id!==id;});
