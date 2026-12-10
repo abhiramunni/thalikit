@@ -631,3 +631,60 @@ function drawWeight(){
     ctx.fillStyle='#7a5c3e';ctx.font='11px Inter, sans-serif';ctx.textAlign='center';
     ctx.fillText(p.kg.toFixed(1),X(i),Y(p.kg)-9);
     ctx.fillText(niceDate(p.date).split(' ').slice(1).join(' '),X(i),H-8);
+  });
+}
+function renderLibrary(){
+  var chips=$('libChips');
+  chips.innerHTML=CATS.map(function(c){return '<button type="button" class="chip'+(c===libCat?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>';}).join('');
+  var q=libQuery.trim().toLowerCase();
+  var list=allFoods().filter(function(f){
+    if(libCat!=='All'&&f.cat!==libCat)return false;
+    if(q&&f.name.toLowerCase().indexOf(q)===-1)return false;
+    return true;
+  });
+  $('foodGrid').innerHTML=list.length?list.map(function(f){
+    var isCust=f.id.indexOf('custom-')===0;
+    return '<div class="food'+(isCust?' custom':'')+'"><h4>'+esc(f.name)+'</h4><div class="serve">'+esc(f.serve)+' · '+esc(f.cat)+'</div>'+
+      '<div class="kcal">'+fmt(f.kcal)+' <span>kcal</span></div><div class="mac">Protein '+f.p+' g · Carbs '+f.c+' g · Fat '+f.f+' g</div>'+
+      '<div class="addrow"><select aria-label="Meal for '+esc(f.name)+'">'+MEALS.map(function(m){return '<option value="'+m.id+'"'+(m.id===targetMeal?' selected':'')+'>'+m.name+'</option>';}).join('')+'</select>'+
+      '<button type="button" class="addbtn" data-fid="'+f.id+'">Add</button></div>'+
+      (isCust?'<button type="button" class="cust-del" data-del-custom="'+f.id+'">Remove from library</button>':'')+'</div>';
+  }).join(''):'<p class="muted" style="grid-column:1/-1">No foods match that search. Try "rice" or "dosa", or add your own below.</p>';
+}
+function renderGuides(){
+  $('guides').innerHTML=GUIDES.map(function(g){
+    return '<article class="guide"><div class="gnum">GUIDE '+g.n+'</div><h3>'+esc(g.t)+'</h3><p>'+esc(g.p)+'</p></article>';
+  }).join('');
+}
+function renderAll(){renderPlate();renderMeals();drawWeek();drawWeight();renderLibrary();}
+
+/* ---------- actions ---------- */
+function addFood(fid,meal){
+  var fd=foodById(fid);if(!fd)return;
+  var list=state.today[meal];
+  for(var i=0;i<list.length;i++)if(list[i].fid===fid){list[i].qty++;save(state);renderAll();toast(fd.name+' — one more serving added to '+meal+'.');return;}
+  list.push({fid:fid,qty:1});
+  save(state);renderAll();toast(fd.name+' added to '+meal+'.');
+}
+function toast(msg){
+  var t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show');},2600);
+}
+function copySummary(){
+  var t=dayTotals(), tgt=state.target;
+  var lines=['ThaliKit — today ('+niceDate(todayISO())+')',
+    'Eaten: '+fmt(t.kcal)+' kcal of '+fmt(tgt)+' target · Protein '+Math.round(t.p)+' g · Carbs '+Math.round(t.c)+' g · Fat '+Math.round(t.f)+' g'];
+  MEALS.forEach(function(m){
+    var items=state.today[m.id].map(function(it){var fd=foodById(it.fid);return fd?fd.name+(it.qty>1?' x'+it.qty:''):null;}).filter(Boolean);
+    if(items.length)lines.push(m.name+': '+items.join(', '));
+  });
+  lines.push('Streak: '+streak()+' days');
+  var txt=lines.join('\n');
+  function done(){toast('Today\'s summary copied.');}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback();});}
+  else fallback();
+  function fallback(){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){toast('Copy did not work in this browser.');}document.body.removeChild(ta);}
+}
+function removeSamples(){
+  var kept=0;
+  MEALS.forEach(function(m){state.today[m.id]=state.today[m.id].filter(function(it){if(it.sample)return false;kept++;return true;});});
