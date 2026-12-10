@@ -550,7 +550,7 @@ function renderPlate(){
   ];
   $('macros').innerHTML=rows.map(function(r){
     var f=Math.min(1,r.v/r.tg), over=r.v>r.tg;
-    return '<div class="macro'+(over?' over':'')+'"><span class="m-name">'+r.n+'</span><div class="mbar"><i style="width:'+Math.round(f*100)+'"></i></div><span class="m-val">'+Math.round(r.v)+' / '+r.tg+' '+r.unit+'</span></div>';
+    return '<div class="macro'+(over?' over':'')+'"><span class="m-name">'+r.n+'</span><div class="mbar"><i style="width:'+Math.round(f*100)+'%'"></i></div><span class="m-val">'+Math.round(r.v)+' / '+r.tg+' '+r.unit+'</span></div>';
   }).join('');
   var left=tgt-t.kcal, msg;
   if(t.items===0){msg='<b>Nothing logged yet today.</b> Start with breakfast — even a filter coffee counts.';}
@@ -578,3 +578,56 @@ function renderMeals(){
       :m.id==='snacks'?'<svg viewBox="0 0 24 24" fill="none" stroke="#b07a3a" stroke-width="2" stroke-linecap="round"><path d="M5 8h14l-1.5 12h-11zM8 8a4 4 0 0 1 8 0"/></svg>'
       :'<svg viewBox="0 0 24 24" fill="none" stroke="#b07a3a" stroke-width="2" stroke-linecap="round"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></svg>';
     return '<div class="meal"><div class="meal-head"><span class="meal-ico">'+ico+'</span><div><h3>'+m.name+'</h3><div class="time">'+m.time+'</div></div><div class="meal-kcal"><b>'+fmt(sub)+'</b><span>KCAL</span></div></div><ul class="meal-list">'+lis+'</ul><button type="button" class="meal-add" data-meal="'+m.id+'">+ Add food</button></div>';
+  }).join('');
+}
+function drawWeek(){
+  var t=dayTotals(), days=state.history.slice(-6).map(function(h){return {date:h.date,kcal:h.kcal};});
+  days.push({date:todayISO(),kcal:t.kcal,today:true});
+  var full=state.history.slice(-6);
+  var avg=full.length?Math.round(full.reduce(function(a,b){return a+b.kcal;},0)/full.length):0;
+  var best=null,bestDiff=Infinity;
+  full.forEach(function(h){var df=Math.abs(h.kcal-state.target);if(df<bestDiff){bestDiff=df;best=h;}});
+  $('wkAvg').textContent=fmt(avg)+' kcal';
+  $('wkBest').textContent=best?fmt(best.kcal)+' kcal · '+niceDate(best.date):'—';
+  $('wkStreak').textContent=streak()+' days';
+  var cv=$('weekChart');if(!cv)return;var ctx=cv.getContext('2d');if(!ctx)return;
+  var max=Math.max.apply(null,days.map(function(d){return d.kcal;}).concat([state.target]))*1.12;
+  var W=cv.width,H=cv.height,pad=26,bw=(W-pad*2)/days.length;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#e7dbc4';ctx.lineWidth=1;
+  for(var g=0;g<4;g++){var y=pad+(H-pad*2)*g/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();}
+  var ty=H-pad-(state.target/max)*(H-pad*2);
+  ctx.strokeStyle='#c05b2e';ctx.setLineDash([5,4]);ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(pad,ty);ctx.lineTo(W-pad,ty);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#c05b2e';ctx.font='bold 11px Inter, sans-serif';ctx.textAlign='left';
+  ctx.fillText('Target '+fmt(state.target),pad,ty-5);
+  days.forEach(function(d,i){
+    var h=(d.kcal/max)*(H-pad*2),x=pad+i*bw+bw*0.18,y=H-pad-h;
+    ctx.fillStyle=d.today?'#c05b2e':'#d9a441';
+    ctx.beginPath();ctx.roundRect(x,y,bw*0.64,h,5);ctx.fill();
+    ctx.fillStyle='#7a5c3e';ctx.font='11px Inter, sans-serif';ctx.textAlign='center';
+    ctx.fillText(fmt(d.kcal),x+bw*0.32,y-6);
+    ctx.fillText(niceDate(d.date).split(' ').slice(0,2).join(' '),x+bw*0.32,H-8);
+  });
+}
+function drawWeight(){
+  var pts=state.weights.slice().sort(function(a,b){return a.date<b.date?-1:1;});
+  $('wtLog').innerHTML=pts.slice().reverse().map(function(w){
+    return '<li><span>'+niceDate(w.date)+(w.sample?' <span class="small muted">(sample)</span>':'')+'</span><b>'+w.kg.toFixed(1)+' kg</b></li>';
+  }).join('')||'<li class="muted">No weights logged yet.</li>';
+  var cv=$('wtChart');if(!cv)return;var ctx=cv.getContext('2d');if(!ctx)return;
+  var W=cv.width,H=cv.height,pad=30;
+  ctx.clearRect(0,0,W,H);
+  if(pts.length<2){ctx.fillStyle='#7a5c3e';ctx.font='13px Inter, sans-serif';ctx.textAlign='center';ctx.fillText('Log two weights to see the trend line.',W/2,H/2);return;}
+  var mn=Math.min.apply(null,pts.map(function(p){return p.kg;}))-0.4, mx=Math.max.apply(null,pts.map(function(p){return p.kg;}))+0.4;
+  var X=function(i){return pad+i*(W-pad*2)/(pts.length-1);}, Y=function(v){return H-pad-((v-mn)/(mx-mn))*(H-pad*2);};
+  ctx.strokeStyle='#e7dbc4';ctx.lineWidth=1;
+  for(var g=0;g<3;g++){var y=pad+(H-pad*2)*g/2;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();}
+  ctx.strokeStyle='#b07a3a';ctx.lineWidth=2.5;ctx.beginPath();
+  pts.forEach(function(p,i){if(i===0)ctx.moveTo(X(i),Y(p.kg));else ctx.lineTo(X(i),Y(p.kg));});
+  ctx.stroke();
+  pts.forEach(function(p,i){
+    ctx.fillStyle='#c05b2e';ctx.beginPath();ctx.arc(X(i),Y(p.kg),4,0,7);ctx.fill();
+    ctx.fillStyle='#7a5c3e';ctx.font='11px Inter, sans-serif';ctx.textAlign='center';
+    ctx.fillText(p.kg.toFixed(1),X(i),Y(p.kg)-9);
+    ctx.fillText(niceDate(p.date).split(' ').slice(1).join(' '),X(i),H-8);
