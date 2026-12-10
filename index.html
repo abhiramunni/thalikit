@@ -752,3 +752,63 @@ $('foodGrid').addEventListener('click',function(e){
   if(b.getAttribute('data-del-custom')){
     var id=b.getAttribute('data-del-custom');
     state.custom=state.custom.filter(function(f){return f.id!==id;});
+    save(state);renderAll();toast('Removed from your library.');return;
+  }
+  if(b.classList.contains('addbtn')){
+    var sel=b.parentElement.querySelector('select');
+    addFood(b.getAttribute('data-fid'),sel?sel.value:targetMeal);
+  }
+});
+$('libChips').addEventListener('click',function(e){
+  var b=e.target.closest('.chip');if(!b)return;
+  libCat=b.getAttribute('data-cat');renderLibrary();
+});
+$('libSearch').addEventListener('input',function(){libQuery=this.value;renderLibrary();});
+$('addFoodBtn').onclick=function(){safeScroll($('librarySec'));};
+$('copyBtn').onclick=copySummary;
+$('copyBtn2').onclick=copySummary;
+$('removeSamples').onclick=removeSamples;
+$('eraseAll').onclick=eraseAll;
+$('wtAdd').onclick=function(){
+  var v=parseFloat($('wtInput').value);
+  if(!v||v<30||v>200){toast('Enter a weight between 30 and 200 kg.');return;}
+  var iso=todayISO(), found=false;
+  state.weights.forEach(function(w){if(w.date===iso){w.kg=v;w.sample=false;found=true;}});
+  if(!found)state.weights.push({date:iso,kg:v});
+  state.weight=v;save(state);$('wtInput').value='';$('setWeight').value=v;renderAll();
+  toast('Weight logged: '+v.toFixed(1)+' kg.');
+};
+$('cfAdd').onclick=function(){
+  var name=$('cfName').value.trim(), kcal=parseFloat($('cfKcal').value);
+  var p=parseFloat($('cfP').value)||0, c=parseFloat($('cfC').value)||0, f=parseFloat($('cfF').value)||0;
+  if(!name){toast('Give your food a name first.');return;}
+  if(!kcal||kcal<=0){toast('Enter calories for one serving.');return;}
+  var id='custom-'+Date.now();
+  state.custom.push({id:id,name:name,cat:'My foods',serve:'1 serving',kcal:Math.round(kcal),p:p,c:c,f:f});
+  save(state);libCat='All';libQuery='';$('libSearch').value='';
+  $('cfName').value='';$('cfKcal').value='';$('cfP').value='';$('cfC').value='';$('cfF').value='';
+  renderLibrary();toast(name+' added to your library.');
+};
+function bindTarget(input,key,after){
+  input.addEventListener('change',function(){
+    var v=parseFloat(input.value);
+    if(!v||v<=0){input.value=state[key];return;}
+    state[key]=v;save(state);renderAll();if(after)after();
+  });
+}
+bindTarget($('setTarget'),'target');
+bindTarget($('setProtein'),'proteinTarget');
+bindTarget($('setWeight'),'weight');
+
+/* ---------- init ---------- */
+$('setTarget').value=state.target;
+$('setProtein').value=state.proteinTarget;
+$('setWeight').value=state.weight;
+renderGuides();
+renderAll();
+startIntro();
+window.ThaliKit={state:function(){return state;},dayTotals:dayTotals,streak:streak,addFood:addFood,removeSamples:removeSamples,eraseAll:eraseAll,hideIntro:hideIntro,FOODS:FOODS};
+})();
+</script>
+</body>
+</html>
