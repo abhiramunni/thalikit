@@ -230,3 +230,60 @@ footer.site .fine{max-width:640px;margin:10px auto 0;line-height:1.6}
   <p class="tag">Know what's on your plate — in seconds, not spreadsheets.</p>
   <div class="bar"><i id="introBar"></i></div>
   <button class="skip" id="introSkip" type="button">Skip intro</button>
+</div>
+
+<div id="coach" role="dialog" aria-label="Quick tour">
+  <div class="coach-card">
+    <div class="step" id="coachStep">Step 1 of 3</div>
+    <h3 id="coachTitle">Log a meal in 5 seconds</h3>
+    <p id="coachText">Tap any food in the library, pick Breakfast, Lunch, Snacks or Dinner — it lands on today's plate and the ring updates straight away.</p>
+    <div class="coach-btns">
+      <button class="btn ghost" id="coachSkip" type="button">Skip tour</button>
+      <button class="btn" id="coachNext" type="button">Next</button>
+    </div>
+  </div>
+</div>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#" onclick="return false" aria-label="ThaliKit home">
+      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke="#b07a3a" stroke-width="5"/><circle cx="50" cy="38" r="8" fill="#c05b2e"/><circle cx="35" cy="59" r="7" fill="#b07a3a"/><circle cx="65" cy="59" r="7" fill="#d9a441"/></svg>
+      <span><b>ThaliKit</b><span>Indian food diary</span></span>
+    </a>
+    <div class="top-right">
+      <span class="pill" id="datePill"><span class="dot"></span><span id="dateText">Today</span></span>
+      <span class="pill" id="streakPill" title="Days in a row you logged food"><span class="dot"></span><span id="streakText">0-day streak</span></span>
+      <button class="icon-btn" id="tourBtn" type="button" title="Quick tour" aria-label="Quick tour">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.4c-.8.35-1.1.8-1.1 1.6"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-photo"><img src="thalikit-hero.webp" alt="A South Indian thali on a brass plate with rice, sambar, rasam, curd and dosa" onerror="this.style.display='none'"></div>
+  <div class="hero-copy"><div class="wrap">
+    <h1>Eat well. <em>Know your numbers.</em></h1>
+    <p>Log dosa, dal and biryani the way you actually eat them — no weighing scales, no guilt trips, just an honest plate.</p>
+    <div class="hero-meta">
+      <span class="pill"><span class="dot"></span>45 Indian foods, ready to log</span>
+      <span class="pill"><span class="dot"></span>Values are indicative averages</span>
+      <span class="pill"><span class="dot"></span>Saved only on this device</span>
+    </div>
+  </div></div>
+</div>
+
+<main class="wrap">
+
+  <div class="plate"><div class="plate-card" id="plateCard">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 200 200" role="img" aria-label="Calories eaten today versus target">
+        <circle cx="100" cy="100" r="84" fill="none" stroke="#efe6d0" stroke-width="16"/>
+        <circle id="ringArc" cx="100" cy="100" r="84" fill="none" stroke="#b07a3a" stroke-width="16" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="527.8" transform="rotate(-90 100 100)"/>
+        <text id="ringPct" x="100" y="96" text-anchor="middle" class="ring-num" font-family="Fraunces, Georgia, serif" font-size="34" font-weight="900" fill="#2b1d12">0%</text>
+        <text x="100" y="122" text-anchor="middle" font-size="12" letter-spacing="2" fill="#7a5c3e" font-weight="700">OF TODAY'S TARGET</text>
+      </svg>
+      <div class="ring-lab" id="ringLabel">0 of 2,000 kcal logged</div>
+    </div>
+    <div>
+      <div class="plate-head">
