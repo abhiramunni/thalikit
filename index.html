@@ -394,3 +394,49 @@ footer.site .fine{max-width:640px;margin:10px auto 0;line-height:1.6}
         <button class="btn ghost" id="removeSamples" type="button">Remove sample data</button>
         <button class="btn ghost" id="copyBtn2" type="button">Copy today's summary</button>
         <button class="btn terra" id="eraseAll" type="button">Erase everything</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div>ThaliKit — a small, honest food diary. Made for home cooking, not for calorie guilt.</div>
+  <p class="fine">Calorie and macro values are indicative averages for typical home servings and will differ by recipe, oil and portion size. ThaliKit is not medical advice — if you have diabetes, kidney disease, or any condition that affects what you eat, follow your doctor's guidance over this app.</p>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- helpers ---------- */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmt(n){return Math.round(n).toLocaleString('en-IN');}
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function isoOffset(days){var d=new Date();d.setDate(d.getDate()+days);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function niceDate(iso){var d=new Date(iso+'T12:00:00');return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});}
+function safeScroll(el){try{if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+var store={get:function(k){try{return window.localStorage.getItem(k);}catch(e){return null;}},set:function(k,v){try{window.localStorage.setItem(k,v);}catch(e){}},del:function(k){try{window.localStorage.removeItem(k);}catch(e){}}};
+
+/* ---------- food database: indicative values per normal serving ---------- */
+var FOODS=[
+{id:'idli',name:'Idli (2 pc)',cat:'Breakfast',serve:'2 pieces',kcal:78,p:2,c:16,f:0.5},
+{id:'dosa',name:'Plain dosa (1)',cat:'Breakfast',serve:'1 dosa',kcal:168,p:4,c:30,f:3.5},
+{id:'masala-dosa',name:'Masala dosa (1)',cat:'Breakfast',serve:'1 dosa',kcal:387,p:8,c:49,f:17},
+{id:'puttu',name:'Puttu (1 cup)',cat:'Breakfast',serve:'1 cup',kcal:200,p:4,c:42,f:1},
+{id:'appam',name:'Appam (1)',cat:'Breakfast',serve:'1 appam',kcal:120,p:2,c:24,f:2},
+{id:'upma',name:'Upma (1 cup)',cat:'Breakfast',serve:'1 cup',kcal:192,p:5,c:32,f:5},
+{id:'poha',name:'Poha (1 cup)',cat:'Breakfast',serve:'1 cup',kcal:180,p:4,c:32,f:3},
+{id:'chapati',name:'Chapati (1)',cat:'Breakfast',serve:'1 roti',kcal:104,p:3,c:18,f:3.5},
+{id:'paratha',name:'Paratha (1)',cat:'Breakfast',serve:'1 paratha',kcal:180,p:4,c:24,f:8},
+{id:'bread-egg',name:'Bread + egg',cat:'Breakfast',serve:'2 slices + 1 egg',kcal:230,p:11,c:24,f:9},
+{id:'curd',name:'Curd (1 cup)',cat:'Breakfast',serve:'1 cup',kcal:122,p:7,c:9,f:6},
+{id:'rice',name:'Cooked rice (1 cup)',cat:'Rice & Mains',serve:'1 cup',kcal:205,p:4,c:45,f:0.5},
+{id:'sambar',name:'Sambar (1 cup)',cat:'Rice & Mains',serve:'1 cup',kcal:130,p:5,c:18,f:4},
+{id:'rasam',name:'Rasam (1 cup)',cat:'Rice & Mains',serve:'1 cup',kcal:60,p:2,c:10,f:1.5},
+{id:'dal',name:'Dal fry (1 cup)',cat:'Rice & Mains',serve:'1 cup',kcal:180,p:9,c:22,f:6},
+{id:'chicken-biryani',name:'Chicken biryani (1 plate)',cat:'Rice & Mains',serve:'1 plate',kcal:550,p:24,c:60,f:22},
+{id:'veg-biryani',name:'Veg biryani (1 plate)',cat:'Rice & Mains',serve:'1 plate',kcal:450,p:10,c:65,f:16},
+{id:'curd-rice',name:'Curd rice (1 cup)',cat:'Rice & Mains',serve:'1 cup',kcal:220,p:6,c:38,f:5},
