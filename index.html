@@ -550,7 +550,7 @@ function renderPlate(){
   ];
   $('macros').innerHTML=rows.map(function(r){
     var f=Math.min(1,r.v/r.tg), over=r.v>r.tg;
-    return '<div class="macro'+(over?' over':'')+'"><span class="m-name">'+r.n+'</span><div class="mbar"><i style="width:'+Math.round(f*100)+'%'"></i></div><span class="m-val">'+Math.round(r.v)+' / '+r.tg+' '+r.unit+'</span></div>';
+    return '<div class="macro'+(over?' over':'')+'"><span class="m-name">'+r.n+'</span><div class="mbar"><i style="width:'+Math.round(f*100)+'%"></i></div><span class="m-val">'+Math.round(r.v)+' / '+r.tg+' '+r.unit+'</span></div>';
   }).join('');
   var left=tgt-t.kcal, msg;
   if(t.items===0){msg='<b>Nothing logged yet today.</b> Start with breakfast — even a filter coffee counts.';}
