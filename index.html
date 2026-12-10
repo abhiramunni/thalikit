@@ -539,3 +539,42 @@ function renderPlate(){
   arc.setAttribute('stroke',t.kcal>tgt?'#c05b2e':'#b07a3a');
   $('ringPct').textContent=pct+'%';
   $('ringLabel').textContent=fmt(t.kcal)+' of '+fmt(tgt)+' kcal logged';
+  $('statEaten').textContent=fmt(t.kcal)+' kcal';
+  $('statLeft').textContent=fmt(Math.max(0,tgt-t.kcal))+' kcal';
+  $('statProtein').textContent=Math.round(t.p)+' g';
+  var carbT=Math.max(1,Math.round(tgt*0.5/4)), fatT=Math.max(1,Math.round(tgt*0.3/9));
+  var rows=[
+    {n:'Protein',v:t.p,tg:state.proteinTarget,unit:'g'},
+    {n:'Carbs',v:t.c,tg:carbT,unit:'g'},
+    {n:'Fat',v:t.f,tg:fatT,unit:'g'}
+  ];
+  $('macros').innerHTML=rows.map(function(r){
+    var f=Math.min(1,r.v/r.tg), over=r.v>r.tg;
+    return '<div class="macro'+(over?' over':'')+'"><span class="m-name">'+r.n+'</span><div class="mbar"><i style="width:'+Math.round(f*100)+'"></i></div><span class="m-val">'+Math.round(r.v)+' / '+r.tg+' '+r.unit+'</span></div>';
+  }).join('');
+  var left=tgt-t.kcal, msg;
+  if(t.items===0){msg='<b>Nothing logged yet today.</b> Start with breakfast — even a filter coffee counts.';}
+  else if(left>0&&t.kcal<tgt*0.5){msg='<b>Plenty of room left ('+fmt(left)+' kcal).</b> A full lunch and dinner will still land close to target.';}
+  else if(left>0){msg='<b>'+fmt(left)+' kcal left for the rest of the day.</b> A normal dinner fits comfortably — no need to skip anything.';}
+  else{msg='<b>You are '+fmt(-left)+' kcal over target.</b> That is one snack, not a ruined day — tomorrow starts fresh at zero.';}
+  if(t.p<state.proteinTarget*0.5&&t.items>0){msg+=' Protein is low so far ('+Math.round(t.p)+' g of '+state.proteinTarget+' g) — a cup of dal or curd at the next meal helps a lot.';}
+  $('meansLine').innerHTML=msg;
+  $('streakText').textContent=streak()+'-day streak';
+  $('dateText').textContent=niceDate(todayISO());
+}
+function renderMeals(){
+  $('meals').innerHTML=MEALS.map(function(m){
+    var items=state.today[m.id], sub=0;
+    var lis=items.map(function(it,idx){
+      var fd=foodById(it.fid);if(!fd)return '';
+      sub+=fd.kcal*it.qty;
+      return '<li><span class="nm">'+esc(fd.name)+'<small>'+esc(fd.serve)+' · '+fmt(fd.kcal*it.qty)+' kcal</small></span>'+
+        '<span class="qty"><button type="button" data-act="dec" data-meal="'+m.id+'" data-idx="'+idx+'" aria-label="One less serving">−</button><b>'+it.qty+'</b><button type="button" data-act="inc" data-meal="'+m.id+'" data-idx="'+idx+'" aria-label="One more serving">+</button></span>'+
+        '<button type="button" class="del" data-act="del" data-meal="'+m.id+'" data-idx="'+idx+'" aria-label="Remove">×</button></li>';
+    }).join('');
+    if(items.length===0)lis='<li class="meal-empty">Nothing logged yet.</li>';
+    var ico=m.id==='breakfast'?'<svg viewBox="0 0 24 24" fill="none" stroke="#b07a3a" stroke-width="2" stroke-linecap="round"><path d="M4 17h16M6 17a6 6 0 0 1 12 0M12 11V7M10 7h4"/></svg>'
+      :m.id==='lunch'?'<svg viewBox="0 0 24 24" fill="none" stroke="#b07a3a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>'
+      :m.id==='snacks'?'<svg viewBox="0 0 24 24" fill="none" stroke="#b07a3a" stroke-width="2" stroke-linecap="round"><path d="M5 8h14l-1.5 12h-11zM8 8a4 4 0 0 1 8 0"/></svg>'
+      :'<svg viewBox="0 0 24 24" fill="none" stroke="#b07a3a" stroke-width="2" stroke-linecap="round"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></svg>';
+    return '<div class="meal"><div class="meal-head"><span class="meal-ico">'+ico+'</span><div><h3>'+m.name+'</h3><div class="time">'+m.time+'</div></div><div class="meal-kcal"><b>'+fmt(sub)+'</b><span>KCAL</span></div></div><ul class="meal-list">'+lis+'</ul><button type="button" class="meal-add" data-meal="'+m.id+'">+ Add food</button></div>';
