@@ -287,3 +287,61 @@ footer.site .fine{max-width:640px;margin:10px auto 0;line-height:1.6}
     </div>
     <div>
       <div class="plate-head">
+        <div>
+          <h2>Today's plate</h2>
+          <p class="sub" id="plateSub">Log your meals as you eat — the ring fills up and the "what this means" line tells you where the day stands.</p>
+        </div>
+      </div>
+      <div class="plate-stats">
+        <div class="stat"><b id="statEaten">0 kcal</b><span>Eaten so far</span></div>
+        <div class="stat"><b id="statLeft">2,000 kcal</b><span>Left for today</span></div>
+        <div class="stat"><b id="statProtein">0 g</b><span>Protein so far</span></div>
+      </div>
+      <div class="macros" id="macros"></div>
+      <div class="means" id="meansLine"></div>
+      <div class="plate-actions">
+        <button class="btn" id="addFoodBtn" type="button">Add food to today's plate</button>
+        <button class="btn ghost" id="copyBtn" type="button">Copy today's summary</button>
+      </div>
+    </div>
+  </div></div>
+
+  <section class="block" id="mealsSec" aria-label="Today's meals">
+    <div class="sec-head"><span class="kicker">Your day, meal by meal</span><h2>Four meals, one plate</h2></div>
+    <p class="sec-sub">Tap + or − to change a serving, or the × to remove a dish. Dinner is still empty today — that's fine, the day isn't over.</p>
+    <div class="meals" id="meals"></div>
+  </section>
+
+  <section class="block" aria-label="This week and weight">
+    <div class="sec-head"><span class="kicker">The gentle trend</span><h2>This week at a glance</h2></div>
+    <p class="sec-sub">One day over target is not a failure — the week is the unit that matters. The dashed line is your daily target.</p>
+    <div class="split">
+      <div class="panel">
+        <h3>Calories, last 7 days</h3>
+        <p class="sub">Today's bar is still filling up — it counts only what you've logged so far.</p>
+        <canvas class="chart" id="weekChart" width="640" height="180"></canvas>
+        <div class="week-nums">
+          <div class="stat"><b id="wkAvg">—</b><span>Daily average (6 full days)</span></div>
+          <div class="stat"><b id="wkBest">—</b><span>Closest to target</span></div>
+          <div class="stat"><b id="wkStreak">—</b><span>Logging streak</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Weight, gently tracked</h3>
+        <p class="sub">Weigh in when you like — mornings, before breakfast, are the steadiest. A 0.5 kg wobble in a week is normal.</p>
+        <div class="wt-row">
+          <input type="number" id="wtInput" min="30" max="200" step="0.1" placeholder="Today's weight (kg)" aria-label="Today's weight in kilograms">
+          <button class="btn small" id="wtAdd" type="button">Log weight</button>
+        </div>
+        <canvas class="chart" id="wtChart" width="640" height="180" style="margin-top:14px"></canvas>
+        <ul class="wt-log" id="wtLog"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="librarySec" aria-label="Food library">
+    <div class="sec-head"><span class="kicker">The pantry</span><h2>Food library</h2></div>
+    <p class="sec-sub">Every value is an indicative average for one normal serving — home recipes vary, and that's expected. Search for a dish, filter by type, then add it to a meal.</p>
+    <div class="lib-tools">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
